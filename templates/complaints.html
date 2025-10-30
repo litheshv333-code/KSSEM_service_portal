@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Complaints</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body>
+  <main class="container">
+    <header class="sub-header card">
+      <div><h1>Complaints</h1><p class="muted">Search by reference ID or view all</p></div>
+      <div class="sub-actions"><a class="link" href="{{ url_for('home') }}">← Home</a></div>
+    </header>
+
+    <section class="card">
+      <div class="search-row">
+        <input id="searchInput" placeholder="Enter tracking ID (or leave blank)" />
+        <button id="searchBtn" class="small-btn primary">Search</button>
+      </div>
+      <div id="complaintsList"></div>
+    </section>
+  </main>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

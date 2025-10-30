@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Canteen</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body>
+  <main class="container">
+    <header class="sub-header card">
+      <div>
+        <h1>Canteen</h1>
+        <p class="muted">Choose canteen concern</p>
+      </div>
+      <div class="sub-actions"><a class="link" href="{{ url_for('home') }}">← Home</a></div>
+    </header>
+
+    <section class="card">
+      <div class="subcat-grid">
+        <a class="subcat-card" href="{{ url_for('complaint_form') }}?category=Canteen&sub=Pricing">Pricing</a>
+        <a class="subcat-card" href="{{ url_for('complaint_form') }}?category=Canteen&sub=Food%20Quality">Food Quality</a>
+        <a class="subcat-card" href="{{ url_for('complaint_form') }}?category=Canteen&sub=Cleanliness">Cleanliness</a>
+        <a class="subcat-card" href="{{ url_for('complaint_form') }}?category=Canteen&sub=Waste%20management">Waste management</a>
+        <a class="subcat-card" href="{{ url_for('complaint_form') }}?category=Canteen&sub=Crowded%20areas">Crowded areas</a>
+        <a class="subcat-card" href="{{ url_for('complaint_form') }}?category=Canteen&sub=Xerox%20shop">Xerox shop</a>
+      </div>
+    </section>
+  </main>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

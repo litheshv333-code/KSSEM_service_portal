@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Admin Dashboard</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body>
+  <main class="container">
+    <section class="card">
+      <h2 id="adminTitle">Admin Dashboard</h2>
+      <div class="filters">
+        <input id="q" placeholder="Search title/desc/tracking">
+        <select id="statusFilter">
+          <option value="">All Status</option>
+          <option>Pending</option><option>In Progress</option><option>Resolved</option><option>Closed</option>
+        </select>
+        <select id="sort">
+          <option value="created_at">Newest</option>
+          <option value="status">Status</option>
+        </select>
+        <button id="refresh" class="small-btn ghost">Refresh</button>
+        <button id="exportCsv" class="small-btn primary">Export CSV</button>
+      </div>
+
+      <table class="table" id="adminTable">
+        <thead><tr><th>Ref</th><th>Title</th><th>Category</th><th>Created</th><th>Status</th><th>Image</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

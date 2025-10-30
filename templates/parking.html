@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Parking</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body>
+  <main class="container">
+    <header class="sub-header card">
+      <div><h1>Parking</h1><p class="muted">Raise a complaint about Parking</p></div>
+      <div class="sub-actions"><a class="link" href="{{ url_for('home') }}">← Home</a></div>
+    </header>
+    <section class="card">
+      <a class="btn" href="{{ url_for('complaint_form') }}?category=Parking">Go to form</a>
+    </section>
+  </main>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

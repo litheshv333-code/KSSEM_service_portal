@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Raise Complaint</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body>
+  <main class="container">
+    <header class="sub-header card">
+      <div><h1 id="formTitle">Raise Complaint</h1><p id="formSub" class="muted"></p></div>
+      <div class="sub-actions"><a class="link" href="{{ url_for('home') }}">← Home</a></div>
+    </header>
+
+    <section class="card form-section">
+      <form id="complaintForm">
+        <label>Title</label>
+        <input id="compTitle" type="text" required>
+
+        <label>Description</label>
+        <textarea id="description" rows="6" required></textarea>
+
+        <div class="row">
+          <div>
+            <label>Location (optional)</label>
+            <input id="location" type="text" />
+          </div>
+          <div>
+            <label>Contact (optional)</label>
+            <input id="contact" type="text" />
+          </div>
+        </div>
+
+        <label>Attach image</label>
+        <input id="imageFile" type="file" accept="image/*" />
+        <img id="imgPreview" class="img-preview" style="display:none" />
+
+        <div class="form-actions">
+          <button id="submitBtn" class="small-btn primary" type="submit">Submit</button>
+          <a class="small-btn ghost" href="{{ url_for('home') }}">Cancel</a>
+        </div>
+        <p id="offlineMsg" class="muted" style="display:none">Offline: saved locally and will sync when online.</p>
+      </form>
+
+      <div id="success" style="display:none" class="after-submit">
+        <h3>Complaint submitted</h3>
+        <p>Reference ID: <strong id="ref"></strong></p>
+        <a class="btn" href="{{ url_for('home') }}">Back to home</a>
+      </div>
+    </section>
+  </main>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
