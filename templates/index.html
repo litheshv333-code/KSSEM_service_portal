@@ -27,25 +27,41 @@
           <div class="cat-icon">🏢</div>
           <div class="cat-label">Department</div>
         </a>
+
         <a class="cat-card" href="{{ url_for('maintenance') }}">
           <div class="cat-icon">🔧</div>
           <div class="cat-label">Maintenance</div>
         </a>
+
         <a class="cat-card" href="{{ url_for('security') }}">
           <div class="cat-icon">🛡️</div>
           <div class="cat-label">Security</div>
         </a>
+
         <a class="cat-card" href="{{ url_for('parking') }}">
           <div class="cat-icon">🚗</div>
           <div class="cat-label">Parking</div>
         </a>
+
         <a class="cat-card" href="{{ url_for('transportation') }}">
           <div class="cat-icon">🚌</div>
           <div class="cat-label">Transportation</div>
         </a>
+
         <a class="cat-card" href="{{ url_for('canteen') }}">
           <div class="cat-icon">🍴</div>
           <div class="cat-label">Canteen</div>
+        </a>
+
+        <a class="cat-card" href="{{ url_for('library') }}">
+          <div class="cat-icon">📚</div>
+          <div class="cat-label">Library</div>
+        </a>
+      
+
+        <a class="cat-card" href="{{ url_for('complaint_form') }}?category=Others">
+          <div class="cat-icon">✨</div>
+          <div class="cat-label">Others</div>
         </a>
       </div>
     </section>

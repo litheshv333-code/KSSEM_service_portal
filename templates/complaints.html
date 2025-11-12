@@ -1,20 +1,36 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Complaints</title>
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  
+  <title>Complaints</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
 <body>
   <main class="container">
     <header class="sub-header card">
+    <div class="sub-actions"><a class="link" href="{{ url_for('home') }}" style="font-weight: bold; color: black; text-decoration: none; border: 2px solid black; padding: 5px 15px; border-radius: 4px;">Back</a></div>
+
       <div><h1>Complaints</h1><p class="muted">Search by reference ID or view all</p></div>
-      <div class="sub-actions"><a class="link" href="{{ url_for('home') }}">← Home</a></div>
     </header>
 
     <section class="card">
-      <div class="search-row">
+      <div class="search-row" style="margin-bottom: 20px;">
         <input id="searchInput" placeholder="Enter tracking ID (or leave blank)" />
         <button id="searchBtn" class="small-btn primary">Search</button>
       </div>
-      <div id="complaintsList"></div>
+      <div class="table-container" style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <thead>
+            <tr style="border-bottom: 2px solid #ddd; text-align: left;">
+              <th style="padding: 12px;">ID</th>
+              <th style="padding: 12px;">Title</th>
+              <th style="padding: 12px;">Category</th>
+              <th style="padding: 12px;">Status</th>
+            </tr>
+          </thead>
+          <tbody id="complaintsList">
+          </tbody>
+        </table>
+      </div>
     </section>
   </main>
 <script src="{{ url_for('static', filename='script.js') }}"></script>

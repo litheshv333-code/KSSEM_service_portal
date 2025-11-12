@@ -20,8 +20,16 @@
         <button id="exportCsv" class="small-btn primary">Export CSV</button>
       </div>
 
-      <table class="table" id="adminTable">
-        <thead><tr><th>Ref</th><th>Title</th><th>Category</th><th>Created</th><th>Status</th><th>Image</th><th>Actions</th></tr></thead>
+      <table class="table" id="adminTable" style="width: 100%; border-collapse: collapse;">
+        <thead>
+          <tr style="background: #f8f9fa;">
+            <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">ID</th>
+            <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">Title</th>
+            <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">Category</th>
+            <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">Status</th>
+            <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">Actions</th>
+          </tr>
+        </thead>
         <tbody></tbody>
       </table>
     </section>

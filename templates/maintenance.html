@@ -5,18 +5,27 @@
 <body>
   <main class="container">
     <header class="sub-header card">
+      <div class="sub-actions"><a class="link" href="{{ url_for('home') }}" style="font-weight: bold; color: black; text-decoration: none; border: 2px solid black; padding: 5px 15px; border-radius: 4px;">Back</a></div>
       <div>
         <h1>Maintenance</h1>
         <p class="muted">Choose maintenance issue</p>
       </div>
-      <div class="sub-actions"><a class="link" href="{{ url_for('home') }}">← Home</a></div>
     </header>
 
     <section class="card">
-      <div class="subcat-grid">
-        <a class="subcat-card" href="{{ url_for('complaint_form') }}?category=Maintenance&sub=Electricity">Electricity</a>
-        <a class="subcat-card" href="{{ url_for('complaint_form') }}?category=Maintenance&sub=Washroom">Washroom</a>
-        <a class="subcat-card" href="{{ url_for('complaint_form') }}?category=Maintenance&sub=Cleanliness">Cleanliness</a>
+      <div class="subcat-grid icon-top">
+        <a class="subcat-card" href="{{ url_for('complaint_form') }}?category=Maintenance&sub=Electricity">
+          <div class="dept-emoji">⚡</div>
+          <div class="dept-label">Electricity</div>
+        </a>
+        <a class="subcat-card" href="{{ url_for('complaint_form') }}?category=Maintenance&sub=Washroom">
+          <div class="dept-emoji">🚽</div>
+          <div class="dept-label">Washroom</div>
+        </a>
+        <a class="subcat-card" href="{{ url_for('complaint_form') }}?category=Maintenance&sub=Cleanliness">
+          <div class="dept-emoji">🧹</div>
+          <div class="dept-label">Cleanliness</div>
+        </a>
       </div>
     </section>
   </main>

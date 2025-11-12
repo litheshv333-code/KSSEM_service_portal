@@ -40,12 +40,13 @@ if (navigator.onLine) flushQueue();
 
 /* ---------- complaint form page ---------- */
 if (el('complaintForm')) {
-  const category = qp('category') || 'General';
-  const sub = qp('sub') || '';
-  el('formTitle').textContent = 'Raise Complaint';
-  el('formSub').textContent = sub ? `${category} › ${sub}` : category;
-
   let lastBase64 = null;
+  // Get category from hidden input or query params
+  const category = el('category')?.value || qp('category') || 'General';
+  const sub = qp('sub') || '';
+  // Optional form title/sub updates if elements exist
+  if (el('formTitle')) el('formTitle').textContent = sub ? `${category} › ${sub}` : category;
+  if (el('formSub')) el('formSub').textContent = 'Raise Complaint';
   const fileInput = el('imageFile');
   const preview = el('imgPreview');
   fileInput.addEventListener('change', (e)=>{
@@ -64,7 +65,9 @@ if (el('complaintForm')) {
     const contact = el('contact').value.trim();
     if (!title || !description){ alert('Title & Description required'); return; }
 
-    const payload = { title, description, category, subcategory: sub, location, contact, image_base64: lastBase64 };
+  // generate a local temporary reference so user always gets an ID
+  const localTrackingId = genRef();
+  const payload = { title, description, category, subcategory: sub, location, contact, image_base64: lastBase64, tracking_id: localTrackingId, status: 'Queued' };
 
     // try send to server
     try {
@@ -80,19 +83,30 @@ if (el('complaintForm')) {
       const res = await fetch(`${API_BASE}/api/complaints`, { method:'POST', body: form });
       if (res.ok) {
         const data = await res.json();
-        el('ref').textContent = data.tracking_id || genRef();
+        // show official server tracking id
+        el('ref').textContent = data.tracking_id || localTrackingId;
         el('complaintForm').style.display='none';
         el('success').style.display='block';
       } else {
-        // server rejected (maybe campus-only): queue locally
+        // server rejected (campus-only or other): queue locally and show the temporary ID
+        const serverText = await res.text();
         enqueue(payload);
         el('offlineMsg').style.display='block';
-        alert('Saved locally (will sync when online). Server responded: ' + await res.text());
+        // show success UI with local tracking id so user has a reference to track locally
+        el('ref').textContent = localTrackingId;
+        el('complaintForm').style.display='none';
+        el('success').style.display='block';
+  // show local tracking id clearly to the user along with server response for context
+  try { alert('Saved locally (will sync when online).\nReference ID: ' + localTrackingId + "\n\nServer response: " + serverText); } catch(e){}
       }
     } catch(e) {
+      // network error: queue and show local tracking id
       enqueue(payload);
       el('offlineMsg').style.display='block';
-      alert('No connection — saved locally and will sync when online.');
+      el('ref').textContent = localTrackingId;
+      el('complaintForm').style.display='none';
+      el('success').style.display='block';
+      try { alert('No connection — saved locally and will sync when online.\nReference ID: ' + localTrackingId); } catch(err){}
     }
   });
 }
@@ -119,11 +133,27 @@ if (el('searchBtn')) {
     }
   });
 
+  function getStatusColor(status) {
+    switch(status.toLowerCase()) {
+      case 'queued': return '#FFA500';
+      case 'in progress': return '#3498db';
+      case 'solved': return '#2ecc71';
+      case 'rejected': return '#e74c3c';
+      default: return '#95a5a6';
+    }
+  }
+
   function renderLocal(c){
-    const d = document.createElement('div');
-    d.className = 'card';
-    d.innerHTML = `<h3>${escapeHtml(c.title)}</h3><div class="meta">${escapeHtml(c.category)}${c.subcategory?(' › '+escapeHtml(c.subcategory)):''}</div><div>${escapeHtml(c.description)}</div><div style="margin-top:8px"><span class="status-badge">Queued</span></div>`;
-    el('complaintsList').appendChild(d);
+    const tr = document.createElement('tr');
+    tr.style.borderBottom = '1px solid #ddd';
+    const status = c.status || 'Queued';
+    tr.innerHTML = `
+      <td style="padding: 12px;">${escapeHtml(c.tracking_id || 'TBD')}</td>
+      <td style="padding: 12px;">${escapeHtml(c.title)}</td>
+      <td style="padding: 12px;">${escapeHtml(c.category)}${c.subcategory?(' › '+escapeHtml(c.subcategory)):''}</td>
+      <td style="padding: 12px;"><span class="status-badge" style="background-color: ${getStatusColor(status)};">${escapeHtml(status)}</span></td>
+    `;
+    el('complaintsList').appendChild(tr);
   }
 }
 
@@ -155,6 +185,17 @@ if (el('adminLoginForm')){
 if (el('adminTable')){
   const admin = qp('admin') || localStorage.getItem('kssem_admin_selection') || '';
   el('adminTitle').textContent = admin ? `${admin} — Admin Dashboard` : 'Admin Dashboard';
+
+  // Update status filter options
+  const statusFilter = el('statusFilter');
+  statusFilter.innerHTML = `
+    <option value="">All Status</option>
+    <option value="Queued">Queued</option>
+    <option value="In Progress">In Progress</option>
+    <option value="Solved">Solved</option>
+    <option value="Rejected">Rejected</option>
+  `;
+
   async function loadList(){
     const q = el('q').value.trim();
     const status = el('statusFilter').value;
@@ -164,18 +205,38 @@ if (el('adminTable')){
     if (q) url.searchParams.set('q', q);
     if (status) url.searchParams.set('status', status);
     if (sort) url.searchParams.set('sort', sort);
+    
     try {
       const res = await fetch(url.toString());
-      if (!res.ok) { alert('Failed to load'); return; }
+      if (!res.ok) { alert('Failed to load complaints'); return; }
       const list = await res.json();
       const tbody = document.querySelector('#adminTable tbody');
       tbody.innerHTML = '';
+      
       for (const c of list) {
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td>${c.tracking_id}</td><td>${escapeHtml(c.title)}</td><td>${escapeHtml(c.category)}${c.subcategory?(' › '+escapeHtml(c.subcategory)) : ''}</td><td>${new Date(c.created_at).toLocaleString()}</td><td><span class="status-badge">${escapeHtml(c.status)}</span></td><td>${c.image_url?('<a target="_blank" href="'+API_BASE + c.image_url+'">View</a>'):''}</td><td><button class="small-btn primary" data-id="${c.id}" data-action="update">Update</button> <button class="small-btn" data-id="${c.id}" data-action="delete">Delete</button></td>`;
+        tr.style.borderBottom = '1px solid #ddd';
+        tr.innerHTML = `
+          <td style="padding: 12px;">${escapeHtml(c.tracking_id)}</td>
+          <td style="padding: 12px;">${escapeHtml(c.title)}</td>
+          <td style="padding: 12px;">${escapeHtml(c.category)}${c.subcategory?(' › '+escapeHtml(c.subcategory)) : ''}</td>
+          <td style="padding: 12px;">
+            <select class="status-select" data-id="${c.id}" style="padding: 5px; border-radius: 4px; border: 1px solid #ddd;">
+              <option value="Queued" ${c.status === 'Queued' ? 'selected' : ''}>Queued</option>
+              <option value="In Progress" ${c.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+              <option value="Solved" ${c.status === 'Solved' ? 'selected' : ''}>Solved</option>
+              <option value="Rejected" ${c.status === 'Rejected' ? 'selected' : ''}>Rejected</option>
+            </select>
+          </td>
+          <td style="padding: 12px;">
+            <button class="small-btn primary" data-id="${c.id}" data-action="update">Update</button>
+            <button class="small-btn" data-id="${c.id}" data-action="delete" style="margin-left: 5px;">Delete</button>
+            ${c.image_url ? `<a class="small-btn" target="_blank" href="${API_BASE}${c.image_url}" style="margin-left: 5px;">View Image</a>` : ''}
+          </td>
+        `;
         tbody.appendChild(tr);
       }
-    } catch(e) { alert('Failed to fetch admin list'); }
+    } catch(e) { alert('Failed to fetch complaints list'); }
   }
 
   el('refresh').addEventListener('click', loadList);
@@ -184,22 +245,46 @@ if (el('adminTable')){
   el('sort').addEventListener('change', loadList);
 
   document.querySelector('#adminTable tbody').addEventListener('click', async (ev)=>{
-    const btn = ev.target.closest('button'); if (!btn) return;
-    const id = btn.dataset.id; const action = btn.dataset.action;
+    const btn = ev.target.closest('button');
+    if (!btn) return;
+    
+    const id = btn.dataset.id;
+    const action = btn.dataset.action;
+    
     if (action === 'delete') {
-      if (!confirm('Delete complaint?')) return;
+      if (!confirm('Are you sure you want to delete this complaint?')) return;
       const res = await fetch(`${API_BASE}/api/admin/complaints/${id}`, { method:'DELETE' });
-      if (res.ok) loadList(); else alert('Failed to delete');
+      if (res.ok) {
+        loadList();
+        alert('Complaint deleted successfully');
+      } else {
+        alert('Failed to delete complaint');
+      }
     } else if (action === 'update') {
-      const newStatus = prompt('Enter new status (In Progress, Resolved):','Resolved'); if (!newStatus) return;
-      const res = await fetch(`${API_BASE}/api/admin/complaints/${id}`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({status: newStatus}) });
-      if (res.ok) loadList(); else alert('Failed to update');
+      const select = btn.parentElement.previousElementSibling.querySelector('.status-select');
+      const newStatus = select.value;
+      
+      const res = await fetch(`${API_BASE}/api/admin/complaints/${id}`, {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({status: newStatus})
+      });
+      
+      if (res.ok) {
+        loadList();
+        alert('Status updated successfully to: ' + newStatus);
+      } else {
+        alert('Failed to update status');
+      }
     }
   });
 
   el('exportCsv').addEventListener('click', ()=> {
-    const url = new URL(`${API_BASE}/api/admin/export.csv`); url.searchParams.set('selection', admin); window.open(url.toString(), '_blank');
+    const url = new URL(`${API_BASE}/api/admin/export.csv`);
+    url.searchParams.set('selection', admin);
+    window.open(url.toString(), '_blank');
   });
 
+  // Load complaints list immediately
   loadList();
 }

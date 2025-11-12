@@ -55,8 +55,29 @@ def campus_required(fn):
     wrapper.__name__ = fn.__name__
     return wrapper
 
-def make_tracking_id():
-    return "KSSEM-" + uuid.uuid4().hex[:8].upper()
+def make_tracking_id(category):
+    # Create category prefix
+    prefix = {
+        "Maintenance": "MNT",
+        "Security": "SEC",
+        "Parking": "PRK",
+        "Transportation": "TRN",
+        "Canteen": "CNT",
+        "Library": "LIB",
+        "Department": "DPT",
+        "Other": "GEN"
+    }.get(category, "GEN")
+    
+    # Get current time components
+    timestamp = datetime.utcnow()
+    date_part = timestamp.strftime("%y%m%d")  # YYMMDD
+    time_part = timestamp.strftime("%H%M")    # HHMM
+    
+    # Generate random part
+    random_part = uuid.uuid4().hex[:4].upper()
+    
+    # Combine all parts: KSSEM-{CATEGORY}-{YYMMDD}-{HHMM}-{RANDOM}
+    return f"KSSEM-{prefix}-{date_part}-{time_part}-{random_part}"
 
 # ---------- web routes for frontend (templates) ----------
 @app.route("/")
@@ -86,6 +107,14 @@ def parking():
 @app.route("/transportation")
 def transportation():
     return render_template("transportation.html")
+
+@app.route("/library")
+def library():
+    return render_template("library.html")
+
+@app.route("/others")
+def others():
+    return render_template("others.html")
 
 @app.route("/complaint")
 def complaint_form():
@@ -163,7 +192,7 @@ def create_complaint():
                 fh.write(binary)
             image_path = unique
 
-    tracking = make_tracking_id()
+    tracking = make_tracking_id(category)
     complaint = Complaint(
         tracking_id=tracking,
         title=title,

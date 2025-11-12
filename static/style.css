@@ -1,9 +1,9 @@
 :root{
   --accent:#00b389; /* teal-ish */
-  --bg:#f5fbfb;
-  --muted:#6b7280;
+  --bg:#dfdfdf;
+  --muted:#424242;
   --card:#ffffff;
-  --soft:#e6fbf5;
+  --soft:#ffffff;
   --shadow: 0 10px 30px rgba(15,23,42,0.06);
   --maxw:1200px;
   --radius:12px;
@@ -29,7 +29,7 @@ body{margin:0;font-family:Inter,Segoe UI,Arial;background:var(--bg);color:#032; 
 
 /* grid */
 .categories-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:20px}
-.cat-card{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;border-radius:16px;text-decoration:none;color:#0b2;background:linear-gradient(180deg,#fff,#fbfffd); border:1px solid rgba(0,0,0,0.03)}
+.cat-card{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;border-radius:16px;text-decoration:none;color:#0b2;background:linear-gradient(180deg,#fff,#fbfffd); border: 1px solid rgb(110, 110, 110)}
 .cat-icon{width:64px;height:64px;border-radius:50%;background:#e6f9f4;display:flex;align-items:center;justify-content:center;margin-bottom:12px;font-size:28px}
 .cat-label{font-weight:700;color:#072;text-align:center}
 
@@ -46,8 +46,23 @@ input[type="text"],textarea,select{width:100%;padding:10px;margin-top:8px;border
 /* small UI bits */
 .form-actions{display:flex;gap:10px;margin-top:16px}
 .after-submit{background:linear-gradient(180deg,#f7fff5,#ffffff);padding:14px;border-radius:10px;border:1px solid rgba(34,197,94,0.12);margin-top:12px}
-.subcat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:12px}
+.subcat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:50px;margin-top:12px}
 .subcat-card{text-decoration:none;padding:14px;border-radius:10px;background:linear-gradient(180deg,#fff,#fbfdff);border:1px solid rgba(15,23,42,0.03);text-align:center;font-weight:700;color:#0f172a;display:flex;align-items:center;justify-content:center}
+
+/* Department specific grid: 3 columns on desktop, 2 on tablet, 1 on mobile */
+.dept-grid{grid-template-columns:repeat(3,1fr);gap:35px; margin-top:7px;padding:18px;border-radius:16px;background:linear-gradient(180deg,#ffffff,#fcfefe)}
+@media (max-width:980px){ .dept-grid{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:600px){ .dept-grid{grid-template-columns:1fr} }
+
+/* Department card appearance: place emoji above label, give each dept a subtle border */
+.dept-grid .subcat-card{flex-direction:column;gap:15px;padding:22px;border:1px solid black;background:linear-gradient(180deg,#fff,#fbfdff)}
+.dept-grid .dept-emoji{font-size:30px;line-height:1}
+
+/* Generic style for subcat grids that want emoji on top (used by maintenance, canteen, etc.) */
+.subcat-grid.icon-top .subcat-card{flex-direction:column;gap:20px;padding:25px;border:1px solid black;background:linear-gradient(180deg,#fff,#fbfdff)}
+.subcat-grid.icon-top .subcat-card .dept-emoji{font-size:30px;line-height:1}
+.subcat-grid.icon-top .subcat-card .dept-label{margin-top:6px}
+.dept-grid .dept-label{margin-top:13px}
 
 /* admin components */
 .small-btn{padding:10px 12px;border-radius:8px;border:none;cursor:pointer;font-weight:700}
