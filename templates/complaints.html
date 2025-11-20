@@ -13,21 +13,26 @@
     </header>
 
     <section class="card">
-      <div class="search-row" style="margin-bottom: 20px;">
-        <input id="searchInput" placeholder="Enter tracking ID (or leave blank)" />
-        <button id="searchBtn" class="small-btn primary">Search</button>
+      <div class="search-row" style="margin-bottom: 20px; display:flex; gap:12px; align-items:center;">
+        <input id="searchInput"  style="width: 200px; height: 40px; font-size: 16px; padding: 5px 10px; border-radius: 6px; border-color: black;" placeholder="Enter tracking ID" />
+        <!-- CUSTOMIZE: Search button (pill) - modify styles in static/style.css -->
+        <button id="complaintSearchBtn" type="button" class="search-pill small-btn ghost">
+          <span class="icon">🔍</span>
+          <span class="label">Search</span>
+        </button>
       </div>
       <div class="table-container" style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse;">
+        <!-- CUSTOMIZE: Table border color (#666) -->
+        <table style="width: 100%; border-collapse: collapse; border: 2px solid #2e2e2e;">
           <thead>
-            <tr style="border-bottom: 2px solid #ddd; text-align: left;">
-              <th style="padding: 12px;">ID</th>
-              <th style="padding: 12px;">Title</th>
-              <th style="padding: 12px;">Category</th>
+            <tr style="border-bottom: 2px solid #2e2e2e; text-align: left;">
+              <th style="padding: 12px; border-right: 1px solid #666;">ID</th>
+              <th style="padding: 12px; border-right: 1px solid #666;">Title</th>
+              <th style="padding: 12px; border-right: 1px solid #666;">Category</th>
               <th style="padding: 12px;">Status</th>
             </tr>
           </thead>
-          <tbody id="complaintsList">
+          <tbody id="complaintsList" style="border-bottom: 1px solid #666;">
           </tbody>
         </table>
       </div>

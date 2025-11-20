@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Parking</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
 <body>
-  <main class="container">
+ <main class="container">
     <header class="sub-header card">
       <div class="sub-actions"><a class="link" href="{{ url_for('home') }}" style="font-weight: bold; color: black; text-decoration: none; border: 2px solid black; padding: 5px 15px; border-radius: 4px;">Back</a>
       <div><h1>Parking</h1><p class="muted">Raise a complaint about Parking</p></div>
@@ -35,7 +35,7 @@
 
         <div class="form-actions">
           <button id="submitBtn" class="small-btn primary" type="submit">Submit</button>
-          <a class="small-btn ghost" href="{{ url_for('home') }}">Cancel</a>
+          <a class="small-btn ghost" href="{{ url_for('home') }}" style="font-weight: bold; color: white;background-color: rgb(252, 66, 66); text-decoration: none; ">Cancel</a>
         </div>
         <p id="offlineMsg" class="muted" style="display:none">Offline: saved locally and will sync when online.</p>
       </form>
@@ -59,8 +59,7 @@
           <p style="color: #666; font-size: 0.9em;">You can track your complaint status anytime in the "Complaints" section using this ID</p>
         </div>
         <div style="display: flex; gap: 10px;">
-          <a class="btn primary" href="{{ url_for('complaints_page') }}" style="text-decoration: none;">Track Complaint</a>
-          <a class="btn" href="{{ url_for('home') }}" style="font-weight: bold; color: black; text-decoration: none;">Back to Home</a>
+          <a class="btn primary" href="{{ url_for('complaints_page') }}" style="font-weight: bold; color: black; text-decoration: none; border: 2px solid black; padding: 5px 15px; border-radius: 4px;">Track Complaint</a>
         </div>
       </div>
     </section>

@@ -12,17 +12,35 @@ DATABASE_URI = os.getenv("DATABASE_URI", "sqlite:///" + os.path.join(BASE_DIR, "
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-me")
 
 # Demo admin passwords (frontend and backend check)
+
 ADMIN_PASSWORDS = {
-    "Maintenance": "maint123",
-    "Security": "sec123",
-    "Parking": "park123",
-    "Transportation": "trans123",
-    "Canteen": "canteen123",
-    "Other": "other123",
-    "Department::CSE": "cse123",
-    "Department::ECE": "ece123",
-    "Department::AIDS": "aids123",
-    "Department::MECH": "mech123",
-    "Department::CIVIL": "civil123",
-    "Department::CSBS": "csbs123",
+    "Maintenance": os.getenv("MAINT_PASSWORD"),
+    "Security": os.getenv("SECURITY_PASSWORD"),
+    "Parking": os.getenv("PARKING_PASSWORD"),
+    "Transportation": os.getenv("TRANSPORT_PASSWORD"),
+    "Canteen": os.getenv("CANTEEN_PASSWORD"),
+    "Library": os.getenv("LIB_PASSWORD"),
+    "Other": os.getenv("OTHER_PASSWORD"),
+    "Department::CSE": os.getenv("CSE_PASSWORD"),
+    "Department::ECE": os.getenv("ECE_PASSWORD"),
+    "Department::AIDS": os.getenv("AIDS_PASSWORD"),
+    "Department::MECH": os.getenv("MECH_PASSWORD"),
+    "Department::CIVIL": os.getenv("CIVIL_PASSWORD"),
+    "Department::CSBS": os.getenv("CSBS_PASSWORD"),
 }
+
+# Admin bootstrap account and SMTP settings for confirmation emails
+SPECIAL_ADMIN_EMAIL = os.getenv('SPECIAL_ADMIN_EMAIL', 'kssem.service.portal@gmail.com')
+SPECIAL_ADMIN_PASSWORD = os.getenv('SPECIAL_ADMIN_PASSWORD', 'change-this-to-secure-pass')
+
+# SMTP settings (optional) - if not provided, server will log the confirmation instead
+SMTP_HOST = os.getenv('SMTP_HOST', '')
+SMTP_PORT = int(os.getenv('SMTP_PORT', '587') or 587)
+SMTP_USER = os.getenv('SMTP_USER', '')
+SMTP_PASSWORD = os.getenv('SMTP_PASSWORD', '')
+SMTP_USE_TLS = os.getenv('SMTP_USE_TLS', '1') == '1'
+
+
+
+# Session lifetime (days) for admin persistent login
+SESSION_LIFETIME_DAYS = int(os.getenv('SESSION_LIFETIME_DAYS', '30'))

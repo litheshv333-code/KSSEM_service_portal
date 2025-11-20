@@ -7,13 +7,18 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <header class="site-header">
+ <header class="site-header">
     <div class="header-inner">
       <div class="brand">KSSEM Service Portal</div>
-      <div>
-        <a class="nav-btn" href="{{ url_for('complaint_form') }}">Raise a Complaint</a>
-        <a class="nav-link" href="{{ url_for('complaints_page') }}">Complaints</a>
-        <a class="nav-link" href="{{ url_for('admin_login_page') }}" style="margin-left:14px">Admin</a>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div id="adminEmailDisplay" style="font-weight:700;display:none;color:#0b2;"></div>
+        <button id="logoutBtn" class="small-btn ghost" style="display:none">Logout</button>
+        <div>
+          <a class="nav-btn" href="{{ url_for('complaint_form') }}" style="margin-left:7px">Raise a Complaint</a>
+          <a class="nav-link" href="{{ url_for('complaints_page') }}" style="margin-left:7px">Complaints</a>
+          <a class="nav-link" href="{{ url_for('admin_dashboard_page') }}" style="margin-left:7px">Admin</a>
+          <a class="nav-link" href="{{ url_for('about_page') }}" style="margin-left:7px;">About us</a>
+        </div>
       </div>
     </div>
   </header>
