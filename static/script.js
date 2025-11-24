@@ -49,6 +49,267 @@ async function flushQueue(){
 window.addEventListener('online', ()=>flushQueue());
 if (navigator.onLine) flushQueue();
 
+/* ---------- global detail modal (used by both complaints and admin pages) ---------- */
+let currentComplaintId = null;
+
+function showDetailModal(complaint) {
+  currentComplaintId = complaint.id;
+  
+  // Set all detail fields
+  const trackingEl = document.getElementById('detailTrackingId');
+  if (trackingEl) trackingEl.textContent = complaint.tracking_id;
+  
+  const categoryEl = document.getElementById('detailCategory');
+  if (categoryEl) categoryEl.textContent = complaint.category + (complaint.subcategory ? ' › ' + complaint.subcategory : '');
+  
+  const locationEl = document.getElementById('detailLocation');
+  if (locationEl) locationEl.textContent = complaint.location || 'Not provided';
+  
+  const contactEl = document.getElementById('detailContact');
+  if (contactEl) contactEl.textContent = complaint.contact || 'Not provided';
+  
+  const titleEl = document.getElementById('detailComplaintTitle');
+  if (titleEl) titleEl.textContent = complaint.title;
+  
+  const descEl = document.getElementById('detailDescription');
+  if (descEl) descEl.textContent = complaint.description;
+  
+  const createdEl = document.getElementById('detailCreatedAt');
+  if (createdEl) {
+    createdEl.textContent = new Date(complaint.created_at).toLocaleString();
+    // small top margin so the created date is clearly visible and not clipped
+    createdEl.style.marginTop = '6px';
+    createdEl.style.display = 'block';
+  }
+  
+  // set status select only if present (admin modal)
+  const statusSelect = document.getElementById('detailStatusSelect');
+  if (statusSelect) statusSelect.value = complaint.status;
+  
+  // show IP if present
+  const ipEl = document.getElementById('detailIp');
+  if (ipEl) ipEl.textContent = complaint.ip || 'Not recorded';
+  
+  // Handle image
+  const imageContainer = document.getElementById('imageContainer');
+  if (imageContainer) {
+    if (complaint.image_url) {
+      const img = document.getElementById('detailImage');
+      if (img) img.src = API_BASE + complaint.image_url;
+      imageContainer.style.display = 'block';
+    } else {
+      imageContainer.style.display = 'none';
+    }
+  }
+  
+  // wire block IP button (admin only)
+  const blockBtn = document.getElementById('blockIpBtn');
+  if (blockBtn) {
+    blockBtn.onclick = async () => {
+      const ip = complaint.ip;
+      if (!ip) { alert('No IP available to block'); return; }
+      if (!confirm('Block IP: ' + ip + '?')) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/block_ip`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ip}) });
+        if (res.ok) {
+          alert('IP blocked: ' + ip);
+          closeDetailModal();
+          const loadListFn = window.loadList || (typeof loadList !== 'undefined' ? loadList : null);
+          if (loadListFn) loadListFn();
+        } else {
+          const txt = await res.text();
+          alert('Failed to block IP: ' + txt);
+        }
+      } catch(e) { alert('Failed to block IP: ' + e.message); }
+    };
+  }
+
+  // Show modal
+  const modal = document.getElementById('detailModal');
+  if (modal) modal.style.display = 'block';
+
+  // Fetch and render timeline (if container exists)
+  const timelineContainer = document.getElementById('timelineContainer');
+  if (timelineContainer) {
+    timelineContainer.innerHTML = '<div style="padding:12px;color:#666">Loading timeline...</div>';
+    (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/complaints/${complaint.id}/history`);
+        if (!res.ok) {
+          timelineContainer.innerHTML = '<div style="color: red; padding: 8px;">Failed to load timeline</div>';
+          return;
+        }
+        const events = await res.json();
+        if (!events || events.length === 0) {
+          timelineContainer.innerHTML = '<div style="padding:8px;color:#666">No timeline available</div>';
+          return;
+        }
+
+        // Render horizontal timeline with branched lines and circles at branch ends
+        const wrapper = document.createElement('div');
+        wrapper.style.position = 'relative';
+        wrapper.style.paddingTop = '80px';
+        wrapper.style.paddingBottom = '80px';
+        wrapper.style.paddingLeft = '20px';
+        wrapper.style.paddingRight = '20px';
+
+        // CUSTOMIZATION: Horizontal line style
+        const lineColor = '#a7a7a7ff';
+        const lineThickness = '2px';
+        const stepSpacing = '80px';
+        const branchLength = '30px';
+        const circleSize = '18px';
+
+        // Create the horizontal line (center backbone)
+        const horizontalLine = document.createElement('div');
+        horizontalLine.style.position = 'absolute';
+        horizontalLine.style.top = '50%';
+        horizontalLine.style.left = '0';
+        horizontalLine.style.right = '0';
+        horizontalLine.style.height = lineThickness;
+        horizontalLine.style.backgroundColor = lineColor;
+        horizontalLine.style.transform = 'translateY(-50%)';
+        wrapper.appendChild(horizontalLine);
+
+        // Container for steps
+        const stepsContainer = document.createElement('div');
+        stepsContainer.style.position = 'relative';
+        stepsContainer.style.display = 'flex';
+        stepsContainer.style.justifyContent = 'flex-start';
+        // center steps vertically so 50% calculations align with the horizontal backbone
+        stepsContainer.style.alignItems = 'center';
+        stepsContainer.style.gap = stepSpacing;
+        stepsContainer.style.zIndex = '1';
+
+        events.forEach((ev, idx) => {
+          // parse numeric values for CSS calculations
+          const bl = parseInt(branchLength, 10) || 30;
+          const cs = parseInt(circleSize, 10) || 18;
+          const isAbove = idx % 2 === 0; // Alternate above/below
+
+          const step = document.createElement('div');
+          step.style.position = 'relative';
+          step.style.display = 'flex';
+          step.style.flexDirection = 'column';
+          step.style.alignItems = 'center';
+          step.style.minWidth = circleSize;
+          // ensure steps have enough vertical space for above/below placement
+          step.style.paddingTop = (bl + cs) + 'px';
+          step.style.paddingBottom = (bl + cs) + 'px';
+
+          // Branch line: place so one end aligns exactly with backbone (50% of step)
+          const branchLine = document.createElement('div');
+          branchLine.style.position = 'absolute';
+          branchLine.style.left = '50%';
+          branchLine.style.width = lineThickness;
+          branchLine.style.height = bl + 'px';
+          branchLine.style.backgroundColor = lineColor;
+          branchLine.style.transform = 'translateX(-50%)';
+          if (isAbove) {
+            // top positioned so bottom of branch equals step 50% (backbone)
+            branchLine.style.top = `calc(50% - ${bl}px)`;
+          } else {
+            // top positioned so top of branch equals step 50% (backbone)
+            branchLine.style.top = '50%';
+          }
+          step.appendChild(branchLine);
+
+          // Node circle at the end of branch line (centered on branch end)
+          const circle = document.createElement('div');
+          circle.style.position = 'absolute';
+          circle.style.left = '50%';
+          if (isAbove) {
+            // center of circle sits at (50% - bl)
+            circle.style.top = `calc(50% - ${bl}px - ${cs/2}px)`;
+          } else {
+            // center of circle sits at (50% + bl)
+            circle.style.top = `calc(50% + ${bl}px - ${cs/2}px)`;
+          }
+          circle.style.transform = 'translateX(-50%)';
+          circle.style.width = circleSize;
+          circle.style.height = circleSize;
+          circle.style.borderRadius = '50%';
+          circle.style.border = '2px solid white';
+          circle.style.zIndex = '10';
+          circle.style.boxShadow = '0 0 0 2px ' + lineColor;
+          const color = (ev.status && ev.status.toLowerCase() === 'created') ? '#95a5a6' : getStatusColor(ev.status);
+          circle.style.backgroundColor = color;
+          step.appendChild(circle);
+
+          // Content (label + timestamp) above or below the circle
+          const content = document.createElement('div');
+          content.style.position = 'absolute';
+          content.style.left = '50%';
+          content.style.transform = 'translateX(-50%)';
+          if (isAbove) {
+            // move content further above the circle so it does not overlap
+            content.style.top = `calc(50% - ${bl}px - ${cs}px - 50px)`;
+          } else {
+            content.style.top = `calc(50% + ${bl}px + ${cs}px + 8px)`;
+          }
+          // bring labels above circles when they get close
+          content.style.zIndex = '20';
+          content.style.textAlign = 'center';
+          content.style.whiteSpace = 'nowrap';
+
+          const title = document.createElement('div');
+          title.style.fontWeight = '700';
+          title.style.fontSize = '0.95em';
+          title.style.color = '#333';
+          title.textContent = ev.status;
+
+          const ts = document.createElement('div');
+          ts.style.fontSize = '0.85em';
+          ts.style.color = '#666';
+          ts.style.marginTop = '2px';
+          try { ts.textContent = new Date(ev.changed_at).toLocaleString(); } catch(e){ ts.textContent = ev.changed_at || ''; }
+
+          content.appendChild(title);
+          content.appendChild(ts);
+          step.appendChild(content);
+
+          // Nudge the first content slightly to the right so it doesn't overlap modal padding
+          if (idx === 0) {
+            content.style.transform += ' translateX(15px)';
+          }
+
+          stepsContainer.appendChild(step);
+        });
+
+        wrapper.appendChild(stepsContainer);
+        timelineContainer.innerHTML = '';
+        timelineContainer.appendChild(wrapper);
+      } catch (err) {
+        timelineContainer.innerHTML = '<div style="color: red; padding: 8px;">Error loading timeline</div>';
+      }
+    })();
+  }
+}
+
+function closeDetailModal() {
+  const modal = document.getElementById('detailModal');
+  if (modal) modal.style.display = 'none';
+  currentComplaintId = null;
+}
+
+// Modal close buttons - set up globally
+document.addEventListener('DOMContentLoaded', () => {
+  const closeBtn1 = document.getElementById('closeDetailBtn');
+  if (closeBtn1) closeBtn1.addEventListener('click', closeDetailModal);
+  
+  const closeBtn2 = document.getElementById('closeDetailBtn2');
+  if (closeBtn2) closeBtn2.addEventListener('click', closeDetailModal);
+  
+  const modal = document.getElementById('detailModal');
+  if (modal) {
+    modal.addEventListener('click', (e) => {
+      if (e.target.id === 'detailModal') {
+        closeDetailModal();
+      }
+    });
+  }
+});
+
 /* ---------- complaint form page ---------- */
 if (el('complaintForm')) {
   let lastBase64 = null;
@@ -193,12 +454,17 @@ if (el('complaintSearchBtn')) {
     const tr = document.createElement('tr');
     /* CUSTOMIZE: Row border color (#666) for darker lines between complaints */
     tr.style.borderBottom = '1px solid #666';
+    tr.style.cursor = 'pointer';
     tr.innerHTML = `
       <td style="padding: 12px; border-right: 1px solid #666;">${escapeHtml(c.tracking_id)}</td>
       <td style="padding: 12px; border-right: 1px solid #666;">${escapeHtml(c.title)}</td>
       <td style="padding: 12px; border-right: 1px solid #666;">${escapeHtml(c.category)}${c.subcategory?(' › '+escapeHtml(c.subcategory)):''}</td>
       <td style="padding: 12px;"><span class="status-badge" style="background-color: ${getStatusColor(c.status)}; padding: 5px 8px; border-radius: 3px; color: white; font-size: 0.9em;">${escapeHtml(c.status)}</span></td>
     `;
+    // Make row clickable to show details
+    tr.onclick = () => {
+      showDetailModal(c);
+    };
     el('complaintsList').appendChild(tr);
   }
 
@@ -206,6 +472,7 @@ if (el('complaintSearchBtn')) {
     const tr = document.createElement('tr');
     /* CUSTOMIZE: Row border color (#666) for darker lines between complaints */
     tr.style.borderBottom = '1px solid #666';
+    tr.style.cursor = 'pointer';
     const status = c.status || 'Queued';
     tr.innerHTML = `
       <td style="padding: 12px; border-right: 1px solid #666;">${escapeHtml(c.tracking_id || 'TBD')}</td>
@@ -213,6 +480,10 @@ if (el('complaintSearchBtn')) {
       <td style="padding: 12px; border-right: 1px solid #666;">${escapeHtml(c.category)}${c.subcategory?(' › '+escapeHtml(c.subcategory)):''}</td>
       <td style="padding: 12px;"><span class="status-badge" style="background-color: ${getStatusColor(status)}; padding: 5px 8px; border-radius: 3px; color: white; font-size: 0.9em;">${escapeHtml(status)}</span></td>
     `;
+    // Make local row clickable
+    tr.onclick = () => {
+      showDetailModal(c);
+    };
     el('complaintsList').appendChild(tr);
   }
 
@@ -356,113 +627,50 @@ if (el('adminTable')){
     <option value="Rejected">Rejected</option>
   `;
 
-  // Store current complaint ID for updates
-  let currentComplaintId = null;
-
-  function showDetailModal(complaint) {
-    currentComplaintId = complaint.id;
-    
-    document.getElementById('detailTrackingId').textContent = complaint.tracking_id;
-    document.getElementById('detailCategory').textContent = complaint.category + (complaint.subcategory ? ' › ' + complaint.subcategory : '');
-    document.getElementById('detailLocation').textContent = complaint.location || 'Not provided';
-    document.getElementById('detailContact').textContent = complaint.contact || 'Not provided';
-    document.getElementById('detailComplaintTitle').textContent = complaint.title;
-    document.getElementById('detailDescription').textContent = complaint.description;
-    document.getElementById('detailCreatedAt').textContent = new Date(complaint.created_at).toLocaleString();
-    
-    const statusSelect = document.getElementById('detailStatusSelect');
-    statusSelect.value = complaint.status;
-    // show IP if present
-    const ipEl = document.getElementById('detailIp');
-    if (ipEl) ipEl.textContent = complaint.ip || 'Not recorded';
-    
-    // Handle image
-    const imageContainer = document.getElementById('imageContainer');
-    if (complaint.image_url) {
-      document.getElementById('detailImage').src = API_BASE + complaint.image_url;
-      imageContainer.style.display = 'block';
-    } else {
-      imageContainer.style.display = 'none';
-    }
-    
-    // wire block IP button
-    const blockBtn = document.getElementById('blockIpBtn');
-    if (blockBtn) {
-      blockBtn.onclick = async () => {
-        const ip = complaint.ip;
-        if (!ip) { alert('No IP available to block'); return; }
-        if (!confirm('Block IP: ' + ip + '?')) return;
-        try {
-          const res = await fetch(`${API_BASE}/api/admin/block_ip`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ip}) });
-          if (res.ok) {
-            alert('IP blocked: ' + ip);
-            closeDetailModal();
-            loadList();
-          } else {
-            const txt = await res.text();
-            alert('Failed to block IP: ' + txt);
-          }
-        } catch(e) { alert('Failed to block IP: ' + e.message); }
-      };
-    }
-
-    document.getElementById('detailModal').style.display = 'block';
+  // Update status from detail modal (only in admin dashboard)
+  const updateBtn = document.getElementById('updateDetailBtn');
+  if (updateBtn) {
+    updateBtn.addEventListener('click', async () => {
+      if (!currentComplaintId) return;
+      const newStatus = document.getElementById('detailStatusSelect').value;
+      
+      const res = await fetch(`${API_BASE}/api/admin/complaints/${currentComplaintId}`, {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json'},
+        credentials: 'include',
+        body: JSON.stringify({status: newStatus})
+      });
+      
+      if (res.ok) {
+        closeDetailModal();
+        loadList();
+        alert('Status updated successfully to: ' + newStatus);
+      } else {
+        alert('Failed to update status');
+      }
+    });
   }
 
-  function closeDetailModal() {
-    document.getElementById('detailModal').style.display = 'none';
-    currentComplaintId = null;
+  // Delete from detail modal (only in admin dashboard)
+  const deleteBtn = document.getElementById('deleteDetailBtn');
+  if (deleteBtn) {
+    deleteBtn.addEventListener('click', async () => {
+      if (!currentComplaintId) return;
+      if (!confirm('Are you sure you want to delete this complaint?')) return;
+      
+      const res = await fetch(`${API_BASE}/api/admin/complaints/${currentComplaintId}`, { 
+        method:'DELETE',
+        credentials: 'include'
+      });
+      if (res.ok) {
+        closeDetailModal();
+        loadList();
+        alert('Complaint deleted successfully');
+      } else {
+        alert('Failed to delete complaint');
+      }
+    });
   }
-
-  // Modal close buttons
-  document.getElementById('closeDetailBtn').addEventListener('click', closeDetailModal);
-  document.getElementById('closeDetailBtn2').addEventListener('click', closeDetailModal);
-
-  // Close modal when clicking outside
-  document.getElementById('detailModal').addEventListener('click', (e) => {
-    if (e.target.id === 'detailModal') {
-      closeDetailModal();
-    }
-  });
-
-  // Update status from detail modal
-  document.getElementById('updateDetailBtn').addEventListener('click', async () => {
-    if (!currentComplaintId) return;
-    const newStatus = document.getElementById('detailStatusSelect').value;
-    
-    const res = await fetch(`${API_BASE}/api/admin/complaints/${currentComplaintId}`, {
-      method: 'PATCH',
-      headers: {'Content-Type': 'application/json'},
-      credentials: 'include',
-      body: JSON.stringify({status: newStatus})
-    });
-    
-    if (res.ok) {
-      closeDetailModal();
-      loadList();
-      alert('Status updated successfully to: ' + newStatus);
-    } else {
-      alert('Failed to update status');
-    }
-  });
-
-  // Delete from detail modal
-  document.getElementById('deleteDetailBtn').addEventListener('click', async () => {
-    if (!currentComplaintId) return;
-    if (!confirm('Are you sure you want to delete this complaint?')) return;
-    
-    const res = await fetch(`${API_BASE}/api/admin/complaints/${currentComplaintId}`, { 
-      method:'DELETE',
-      credentials: 'include'
-    });
-    if (res.ok) {
-      closeDetailModal();
-      loadList();
-      alert('Complaint deleted successfully');
-    } else {
-      alert('Failed to delete complaint');
-    }
-  });
 
   async function loadList(){
     const q = el('q').value.trim();

@@ -5,7 +5,7 @@ from flask_cors import CORS
 from werkzeug.utils import secure_filename
 
 import config
-from models import db, Complaint, BlockedIP, AdminUser
+from models import db, Complaint, BlockedIP, AdminUser, ComplaintStatusHistory
 from flask import session
 from werkzeug.security import generate_password_hash, check_password_hash
 import smtplib
@@ -311,6 +311,14 @@ def create_complaint():
     db.session.add(complaint)
     db.session.commit()
 
+    # Record initial status history entry
+    try:
+        hist = ComplaintStatusHistory(complaint_id=complaint.id, status=complaint.status, changed_at=complaint.created_at, actor=None)
+        db.session.add(hist)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
     return jsonify({
         "id": complaint.id,
         "tracking_id": complaint.tracking_id,
@@ -554,9 +562,43 @@ def api_admin_update_status(cid):
     if new_status not in valid_statuses:
         return jsonify({"error": f"invalid status. Must be one of: {', '.join(valid_statuses)}"}), 400
     
+    # update status and record history
+    old = c.status
     c.status = new_status
-    db.session.commit()
+    try:
+        db.session.add(c)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error":"Failed to update status"}), 500
+
+    try:
+        actor = session.get('admin_email') if session else None
+        hist = ComplaintStatusHistory(complaint_id=c.id, status=new_status, changed_at=datetime.utcnow(), actor=actor)
+        db.session.add(hist)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
     return jsonify({"ok": True, "id": c.id, "status": c.status})
+
+
+@app.route('/api/complaints/<int:cid>/history', methods=['GET'])
+def api_complaint_history(cid):
+    # Return chronological history for a complaint (including created event)
+    c = Complaint.query.get_or_404(cid)
+    rows = ComplaintStatusHistory.query.filter_by(complaint_id=cid).order_by(ComplaintStatusHistory.changed_at.asc()).all()
+    if not rows:
+        # Fallback: synthesize basic history from created_at and updated_at
+        hist = []
+        hist.append({"status": "Created", "changed_at": c.created_at.isoformat(), "actor": None})
+        hist.append({"status": c.status, "changed_at": (c.updated_at.isoformat() if c.updated_at else c.created_at.isoformat()), "actor": None})
+        return jsonify(hist)
+
+    out = []
+    for r in rows:
+        out.append({"status": r.status, "changed_at": r.changed_at.isoformat(), "actor": r.actor})
+    return jsonify(out)
 
 @app.route("/api/admin/complaints/<int:cid>", methods=["DELETE"])
 def api_admin_delete(cid):

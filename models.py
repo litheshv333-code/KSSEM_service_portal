@@ -45,3 +45,15 @@ class AdminUser(db.Model):
 
     def __repr__(self):
         return f'<AdminUser {self.email}>'
+
+
+class ComplaintStatusHistory(db.Model):
+    __tablename__ = 'complaint_status_history'
+    id = db.Column(db.Integer, primary_key=True)
+    complaint_id = db.Column(db.Integer, db.ForeignKey('complaints.id'), nullable=False, index=True)
+    status = db.Column(db.String(80), nullable=False)
+    changed_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False, index=True)
+    actor = db.Column(db.String(255), nullable=True)
+
+    def __repr__(self):
+        return f'<ComplaintStatusHistory complaint={self.complaint_id} status={self.status} at={self.changed_at}>'
